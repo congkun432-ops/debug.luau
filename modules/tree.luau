@@ -6,6 +6,7 @@ return function(Ctx)
     local DottedPathOf, New, AddStroke, AddCorner, MakeButton, Gui = Ctx.DottedPathOf, Ctx.New, Ctx.AddStroke, Ctx.AddCorner, Ctx.MakeButton, Ctx.Gui
     local Window, Toast, Copy, Launcher, UpdateTabLabel, SelectTab = Ctx.Window, Ctx.Toast, Ctx.Copy, Ctx.Launcher, Ctx.UpdateTabLabel, Ctx.SelectTab
     local ToolbarButton, MakeSearchBox, TreePanel, ExportManager = Ctx.ToolbarButton, Ctx.MakeSearchBox, Ctx.TreePanel, Ctx.ExportManager
+    local SanitizeFileName, GetGameFolderName, FormatBytes = Ctx.SanitizeFileName, Ctx.GetGameFolderName, Ctx.FormatBytes
 local TreeRoots = {}
 local TreeNodeMap = {}
 local TreeSelected = {}
