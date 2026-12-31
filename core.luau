@@ -1,28 +1,9 @@
 --!nonstrict
---[[
-    ============================================================================
-    ADVANCED DEBUG CONSOLE (debug.luau) - v2.0.0
-    ============================================================================
-    Tác giả kiến trúc : Upgraded from user-provided debug.luau (v1.x -> v2.0.0)
-    Môi trường đích   : Roblox Luau (Client / LocalScript / Executor tương thích)
-    Mục tiêu          :
-      - Giữ nguyên 100% tính năng hoạt động của bản gốc.
-      - Bổ sung Instance Inspector, Performance Monitor (biểu đồ + cảnh báo),
-        Export Manager tập trung (cấu trúc DebugConsole/ chuẩn AI-readable).
-      - Quản lý tài nguyên RBXScriptConnection, task, tránh memory leak.
-      - Chỉ thực hiện giám sát/kiểm tra/xuất dữ liệu an toàn; KHÔNG tự ý gọi
-        Remote hoặc require Module lạ.
-    ============================================================================
-]]
-
 local VERSION = "2.0.0"
 local DATA_SCHEMA_VERSION = "2.0.0"
 local PROJECT_NAME = "Advanced Debug Console"
 local EXPORT_ROOT = "DebugConsole"
 
--- ============================================================================
--- 1. SERVICES & CẤU HÌNH HỆ THỐNG
--- ============================================================================
 local function SafeGetService(Name)
     local Ok, Service = pcall(game.GetService, game, Name)
     if Ok then return Service end
@@ -69,7 +50,6 @@ local Config = {
 }
 
 local Theme = {
-    -- Nền & bề mặt (Dark Slate Developer Console)
     Window = Color3.fromRGB(16, 18, 24),
     Title = Color3.fromRGB(23, 26, 35),
     Panel = Color3.fromRGB(12, 14, 19),
@@ -81,8 +61,6 @@ local Theme = {
     RowPinned = Color3.fromRGB(48, 42, 22),
     Border = Color3.fromRGB(48, 54, 72),
     BorderSoft = Color3.fromRGB(34, 38, 52),
-
-    -- Nút & điểm nhấn
     Button = Color3.fromRGB(37, 42, 56),
     ButtonHover = Color3.fromRGB(50, 57, 76),
     ButtonOn = Color3.fromRGB(44, 130, 238),
@@ -91,13 +69,9 @@ local Theme = {
     ButtonWarn = Color3.fromRGB(204, 146, 28),
     ButtonDanger = Color3.fromRGB(196, 58, 68),
     ButtonPurple = Color3.fromRGB(122, 86, 204),
-
-    -- Chữ
     Text = Color3.fromRGB(234, 238, 246),
     Muted = Color3.fromRGB(144, 152, 172),
     Dim = Color3.fromRGB(98, 106, 128),
-
-    -- Ngữ nghĩa màu
     Output = Color3.fromRGB(232, 236, 245),
     Info = Color3.fromRGB(92, 184, 255),
     Warning = Color3.fromRGB(255, 200, 66),
@@ -118,10 +92,6 @@ if Enum and Enum.MessageType then
     MessageKinds[Enum.MessageType.MessageWarning] = "Warning"
     MessageKinds[Enum.MessageType.MessageError] = "Error"
 end
-
--- ============================================================================
--- 2. KIỂM TRA KHẢ NĂNG MÔI TRƯỜNG (ENV CAPS) - KHÔNG GIẢ ĐỊNH API
--- ============================================================================
 local function GetClipboardFn()
     if typeof(setclipboard) == "function" then return setclipboard end
     if typeof(toclipboard) == "function" then return toclipboard end
@@ -151,10 +121,6 @@ local EnvCaps = {
     statsInstanceCount = StatsService ~= nil and pcall(function() return StatsService.InstanceCount end),
     playerPing = LocalPlayer ~= nil and pcall(function() return LocalPlayer:GetNetworkPing() end),
 }
-
--- ============================================================================
--- 3. QUẢN LÝ TÀI NGUYÊN (RESOURCE MANAGER / JANITOR)
--- ============================================================================
 local ResourceManager = {
     Connections = {},
     Cleanups = {},
@@ -204,10 +170,6 @@ function ResourceManager.DestroyAll()
         ResourceManager.Cleanups[Index] = nil
     end
 end
-
--- ============================================================================
--- 4. HÀM TIỆN ÍCH AN TOÀN, SERIALIZE, JSON & HASH
--- ============================================================================
 local function SafeName(Object)
     if Object == nil then return "nil" end
     local Ok, Val = pcall(function() return Object.Name end)
@@ -397,8 +359,6 @@ local function BuildFireSnippet(Remote, Method, Args)
     table.insert(Lines, PathOf(Remote) .. ":" .. Method .. "(" .. Unpack .. ")")
     return table.concat(Lines, "\n")
 end
-
--- Hàm hash nhanh DJB2 32-bit bằng số nguyên Luau để so sánh file thay đổi/không đổi
 local function SimpleHash(Str)
     if type(Str) ~= "string" then return "00000000" end
     local Hash = 5381
@@ -407,8 +367,6 @@ local function SimpleHash(Str)
     end
     return string.format("%08x", Hash)
 end
-
--- JSON Encoder an toàn có định dạng pretty (tự xử lý NaN/Inf/cyclic/Instance/non-string key)
 local function JsonEscapeString(Str)
     Str = tostring(Str)
     Str = string.gsub(Str, "\\", "\\\\")
@@ -542,10 +500,6 @@ local function CopyToClipboard(Text)
     if not CopyFn then return false end
     return pcall(CopyFn, Text)
 end
-
--- ============================================================================
--- 5. UI HELPERS & ANIMATION
--- ============================================================================
 local function New(Class, Properties, Parent)
     local Object = Instance.new(Class)
     if Properties then
@@ -603,10 +557,6 @@ local function MakeButton(Parent, Text, ButtonWidth, Callback, CustomColor, Butt
     end
     return Button
 end
-
--- ============================================================================
--- 6. KHỞI TẠO SCREENGUI & CỬA SỔ CHÍNH (RESPONSIVE + ANIMATED)
--- ============================================================================
 local Gui = New("ScreenGui", {
     Name = "DebugConsole",
     ResetOnSpawn = false,
@@ -655,8 +605,6 @@ local Window = New("Frame", {
 }, Gui)
 AddCorner(Window, 10)
 AddStroke(Window, Theme.Border, 1.2, 0.1)
-
--- Thanh tiêu đề
 local TitleBar = New("Frame", {
     Name = "TitleBar",
     Size = UDim2.new(1, 0, 0, 36),
@@ -737,7 +685,7 @@ local StatsLabel = New("TextLabel", {
 
 local DestroyAllConsole -- forward decl
 
-local UnloadButton = MakeButton(TitleBar, "⏻", 26, function()
+local UnloadButton = MakeButton(TitleBar, "z", 26, function()
     if DestroyAllConsole then DestroyAllConsole() end
 end, Theme.SurfaceAlt, 24)
 UnloadButton.Position = UDim2.new(1, -98, 0, 6)
@@ -754,8 +702,6 @@ end, Theme.ButtonDanger, 24)
 CloseButton.Position = UDim2.new(1, -34, 0, 6)
 CloseButton.TextSize = 15
 CloseButton.Font = Enum.Font.GothamBold
-
--- Vùng thân chính
 local Body = New("Frame", {
     Position = UDim2.fromOffset(8, 42),
     Size = UDim2.new(1, -16, 1, -72),
@@ -791,8 +737,6 @@ local Content = New("Frame", {
     Size = UDim2.new(1, 0, 1, -36),
     BackgroundTransparency = 1,
 }, Body)
-
--- Thanh trạng thái / Toast phía dưới
 local StatusBar = New("Frame", {
     Position = UDim2.new(0, 8, 1, -26),
     Size = UDim2.new(1, -32, 0, 20),
@@ -862,10 +806,6 @@ local function Copy(Text, Label)
         return false
     end
 end
-
--- ============================================================================
--- 7. KÉO THẢ, KÉO GIÃN, THU NHỎ & RESPONSIVE (CÓ QUẢN LÝ CONNECTION)
--- ============================================================================
 local function ClampWindowPosition(Pos, WinSize)
     local Vp = GetViewportSize()
     local MaxX = math.max(0, Vp.X - 60)
@@ -989,8 +929,6 @@ ResourceManager.Connect(MinimizeButton.Activated, function()
         end)
     end
 end)
-
--- Tự co giãn khi xoay màn hình / đổi ViewportSize (hỗ trợ điện thoại)
 local function BindResponsiveCamera()
     local Cam = workspace.CurrentCamera
     if not Cam then return end
@@ -1006,8 +944,6 @@ local function BindResponsiveCamera()
     end)
 end
 BindResponsiveCamera()
-
--- Nút nổi mở nhanh (Launcher)
 local Launcher = New("TextButton", {
     Name = "DebugLauncher",
     Size = UDim2.fromOffset(62, 30),
@@ -1039,10 +975,6 @@ end)
 MakeDraggable(Launcher, Launcher, function()
     return Vector2.new(62, 30)
 end)
-
--- ============================================================================
--- 8. HỆ THỐNG TAB, PANEL, TOOLBAR & ROW CHUNG
--- ============================================================================
 local Panels = {}
 local TabButtons = {}
 local TabLabels = {}
@@ -1196,7 +1128,8 @@ local function AddRow(Panel, Text, Color, CopyText, Meta, Actions)
     for Index = #ActionList, 1, -1 do
         local Act = ActionList[Index]
         local W = Act.Width or 46
-        local Btn = MakeButton(Frame, Act.Text, W, function()
+        local Btn
+        Btn = MakeButton(Frame, Act.Text, W, function()
             if Act.Callback then Act.Callback(Row, Btn) end
         end, Act.Color or Theme.Button, 20)
         Btn.Position = UDim2.new(1, -(OffsetRight + W), 0, 2)
